@@ -13,7 +13,6 @@ import createTheme from "@mui/material/styles/createTheme";
 import JobControls from "./JobControls";
 import {
   defaultPreferences,
-  hasSavedStatus,
   savedJobSections,
   selectJobs,
 } from "./jobPreferences";
@@ -171,7 +170,7 @@ function App() {
         />
         {sections.filter((section) => !section.afterMain).map(renderSavedSection)}
         <JobList
-          jobList={listedJobs.filter((job) => !hasSavedStatus(job))}
+          jobList={listedJobs.filter((job) => job.interested !== false)}
           updateJob={updateJob}
         />
         {sections.filter((section) => section.afterMain).map(renderSavedSection)}
