@@ -56,7 +56,13 @@ function App() {
   const uninterestedJobs = listedJobs.filter((job) => job.interested === false);
 
   const loadList = useCallback(async () => {
-    const response = await fetch(JOBS_API_URL, {
+    const url = new URL(JOBS_API_URL);
+    const pageParams = new URLSearchParams(window.location.search);
+    for (const name of ["memoryCacher", "gcStorageCacher"]) {
+      if (pageParams.get(name) === "off") url.searchParams.set(name, "off");
+    }
+    const response = await fetch(url.toString(), {
+      ...(url.search ? { cache: "no-store" } : {}),
       headers: { "x-useruuid": localStorage.getItem("userUUID") },
     });
     const { jobs } = await response.json();
