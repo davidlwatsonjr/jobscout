@@ -32,7 +32,10 @@ function JobList({ jobList, updateJob }) {
                 {job.createdDate === todayDate && "🌟"}
               </>
             }
-            secondary={new URL(job.fullLink).hostname}
+            secondary={[
+              job.createdDate === "Invalid Date" ? null : job.createdDate,
+              new URL(job.fullLink).hostname,
+            ].filter(Boolean).join(" - ")}
           />
           {!job.isHighPriority ? (
             <IconButton
