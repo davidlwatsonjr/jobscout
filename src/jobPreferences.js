@@ -61,7 +61,7 @@ export const hasSavedStatus = (job) =>
 
 const timestamp = (job) => Date.parse(job.publishedAt ?? job.createdDate) || 0;
 
-export function selectJobs(jobs, preferences) {
+export function selectJobs(jobs, preferences, { includeSaved = false } = {}) {
   const titleTerms = phrases(preferences.relevance);
   const gigTerms = phrases(preferences.sideGigs);
   const generalTerms = phrases(preferences.search);
@@ -75,7 +75,7 @@ export function selectJobs(jobs, preferences) {
   return jobs.flatMap((job) => {
     const title = normalizeText(job.title);
     const searchable = normalizeText([job.title, job.description, job.employmentType, job.seniority, job.category].join(" "));
-    if (!hasSavedStatus(job)) {
+    if (!(includeSaved && hasSavedStatus(job))) {
       const allFields = normalizeText([searchable, job.company, job.location, job.source].join(" "));
       const query = sourceTerms[job.source];
       if (generalTerms.length && !generalTerms.every((term) => matches(allFields, term))) return [];

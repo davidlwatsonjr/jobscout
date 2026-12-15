@@ -21,10 +21,13 @@ test("saved sections bypass searches and source filters until unmarked", () => {
   const applied = { ...listing, applied: true };
   const uninterested = { ...listing, isHighPriority: true, applied: true, interested: false };
   const prefs = { ...defaultPreferences, search: "engineering" };
-  const selected = selectJobs([listing, priority, applied, uninterested], prefs);
+  const matching = { ...priority, title: "Engineering Manager", location: "USA" };
+  const matchingApplied = { ...applied, title: "Engineering Manager", location: "USA" };
+  const candidates = [listing, priority, applied, uninterested, matching, matchingApplied];
+  const selected = selectJobs(candidates, prefs, { includeSaved: true });
 
-  expect(selected).toEqual([priority, applied, uninterested]);
+  expect(selectJobs(candidates, prefs)).toEqual([matching, matchingApplied]);
   expect(savedJobSections.map(({ matches }) => selected.filter(matches)))
-    .toEqual([[priority], [applied], [uninterested]]);
+    .toEqual([[matching, priority], [matchingApplied, applied], [uninterested]]);
   expect(selectJobs([{ ...applied, applied: false }], prefs)).toEqual([]);
 });

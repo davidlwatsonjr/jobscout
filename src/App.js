@@ -55,9 +55,14 @@ function App() {
     }
   });
   const listedJobs = useMemo(() => selectJobs(jobList, preferences), [jobList, preferences]);
+  const savedJobs = useMemo(
+    () => selectJobs(jobList, preferences, { includeSaved: true }),
+    [jobList, preferences],
+  );
+  const mainJobs = listedJobs.filter((job) => job.interested !== false);
   const sections = savedJobSections.map((section) => ({
     ...section,
-    jobs: listedJobs.filter(section.matches),
+    jobs: savedJobs.filter(section.matches),
   }));
 
   const loadList = useCallback(async () => {
@@ -165,12 +170,12 @@ function App() {
         <JobControls
           preferences={preferences}
           onChange={setPreferences}
-          shown={listedJobs.length}
+          shown={mainJobs.length}
           total={jobList.length}
         />
         {sections.filter((section) => !section.afterMain).map(renderSavedSection)}
         <JobList
-          jobList={listedJobs.filter((job) => job.interested !== false)}
+          jobList={mainJobs}
           updateJob={updateJob}
         />
         {sections.filter((section) => section.afterMain).map(renderSavedSection)}
