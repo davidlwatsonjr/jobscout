@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import Accordion from "@mui/material/Accordion";
 import AccordionDetails from "@mui/material/AccordionDetails";
@@ -10,6 +10,8 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
 import ThemeProvider from "@mui/material/styles/ThemeProvider";
 import createTheme from "@mui/material/styles/createTheme";
+import JobControls from "./JobControls";
+import { defaultPreferences, selectJobs } from "./jobPreferences";
 import Footer from "./components/Footer/Footer";
 import JobList from "./components/JobList/JobList";
 import "@fontsource/roboto/300.css";
@@ -41,9 +43,17 @@ function App() {
       : [],
   );
 
-  const [highPriorityJobs, setHighPriorityJobs] = useState([]);
-  const [appliedJobs, setAppliedJobs] = useState([]);
-  const [uninterestedJobs, setUninterestedJobs] = useState([]);
+  const [preferences, setPreferences] = useState(() => {
+    try {
+      return { ...defaultPreferences, ...JSON.parse(localStorage.getItem("jobPreferences")) };
+    } catch {
+      return { ...defaultPreferences };
+    }
+  });
+  const listedJobs = useMemo(() => selectJobs(jobList, preferences), [jobList, preferences]);
+  const highPriorityJobs = listedJobs.filter((job) => job.isHighPriority && job.interested !== false);
+  const appliedJobs = listedJobs.filter((job) => job.applied && job.interested !== false);
+  const uninterestedJobs = listedJobs.filter((job) => job.interested === false);
 
   const loadList = useCallback(async () => {
     const response = await fetch(JOBS_API_URL, {
@@ -63,15 +73,20 @@ function App() {
   }, [shouldListReload, isLoading, loadList]);
 
   useEffect(() => {
-    localStorage.setItem("jobList", JSON.stringify(jobList));
-    setHighPriorityJobs(
-      jobList.filter((job) => job.isHighPriority && job.interested !== false),
-    );
-    setAppliedJobs(
-      jobList.filter((job) => job.applied && job.interested !== false),
-    );
-    setUninterestedJobs(jobList.filter((job) => job.interested === false));
+    try {
+      localStorage.setItem("jobList", JSON.stringify(jobList));
+    } catch {
+      // The current list remains usable if the browser's storage is full.
+    }
   }, [jobList]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("jobPreferences", JSON.stringify(preferences));
+    } catch {
+      // The current preferences remain usable for this session.
+    }
+  }, [preferences]);
 
   useEffect(() => {
     setShouldListReload(true);
@@ -122,6 +137,12 @@ function App() {
         <Typography component="h1" variant="h4" padding={2}>
           Job List
         </Typography>
+        <JobControls
+          preferences={preferences}
+          onChange={setPreferences}
+          shown={listedJobs.length}
+          total={jobList.length}
+        />
         {highPriorityJobs.length > 0 && (
           <Accordion defaultExpanded>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -143,7 +164,7 @@ function App() {
           </Accordion>
         )}
         <JobList
-          jobList={jobList.filter(
+          jobList={listedJobs.filter(
             (job) =>
               !job.isHighPriority && !job.applied && job.interested !== false,
           )}
