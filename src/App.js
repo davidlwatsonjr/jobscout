@@ -11,7 +11,12 @@ import Typography from "@mui/material/Typography";
 import ThemeProvider from "@mui/material/styles/ThemeProvider";
 import createTheme from "@mui/material/styles/createTheme";
 import JobControls from "./JobControls";
-import { defaultPreferences, selectJobs } from "./jobPreferences";
+import {
+  defaultPreferences,
+  hasSavedStatus,
+  savedJobSections,
+  selectJobs,
+} from "./jobPreferences";
 import Footer from "./components/Footer/Footer";
 import JobList from "./components/JobList/JobList";
 import "@fontsource/roboto/300.css";
@@ -51,9 +56,10 @@ function App() {
     }
   });
   const listedJobs = useMemo(() => selectJobs(jobList, preferences), [jobList, preferences]);
-  const highPriorityJobs = listedJobs.filter((job) => job.isHighPriority && job.interested !== false);
-  const appliedJobs = listedJobs.filter((job) => job.applied && job.interested !== false);
-  const uninterestedJobs = listedJobs.filter((job) => job.interested === false);
+  const sections = savedJobSections.map((section) => ({
+    ...section,
+    jobs: listedJobs.filter(section.matches),
+  }));
 
   const loadList = useCallback(async () => {
     const url = new URL(JOBS_API_URL);
@@ -131,6 +137,20 @@ function App() {
     }
   };
 
+  const renderSavedSection = (section) => {
+    if (!section.jobs.length) return null;
+    return (
+      <Accordion key={section.id} defaultExpanded={section.defaultExpanded}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          {section.label} ({section.jobs.length})
+        </AccordionSummary>
+        <AccordionDetails>
+          <JobList jobList={section.jobs} updateJob={updateJob} />
+        </AccordionDetails>
+      </Accordion>
+    );
+  };
+
   return (
     <ThemeProvider theme={darkTheme}>
       <CssBaseline enableColorScheme />
@@ -149,43 +169,12 @@ function App() {
           shown={listedJobs.length}
           total={jobList.length}
         />
-        {highPriorityJobs.length > 0 && (
-          <Accordion defaultExpanded>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              High Priority Jobs ({highPriorityJobs.length})
-            </AccordionSummary>
-            <AccordionDetails>
-              <JobList jobList={highPriorityJobs} updateJob={updateJob} />
-            </AccordionDetails>
-          </Accordion>
-        )}
-        {appliedJobs.length > 0 && (
-          <Accordion>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              Applied Jobs ({appliedJobs.length})
-            </AccordionSummary>
-            <AccordionDetails>
-              <JobList jobList={appliedJobs} updateJob={updateJob} />
-            </AccordionDetails>
-          </Accordion>
-        )}
+        {sections.filter((section) => !section.afterMain).map(renderSavedSection)}
         <JobList
-          jobList={listedJobs.filter(
-            (job) =>
-              !job.isHighPriority && !job.applied && job.interested !== false,
-          )}
+          jobList={listedJobs.filter((job) => !hasSavedStatus(job))}
           updateJob={updateJob}
         />
-        {uninterestedJobs.length > 0 && (
-          <Accordion>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              Uninterested Jobs ({uninterestedJobs.length})
-            </AccordionSummary>
-            <AccordionDetails>
-              <JobList jobList={uninterestedJobs} updateJob={updateJob} />
-            </AccordionDetails>
-          </Accordion>
-        )}
+        {sections.filter((section) => section.afterMain).map(renderSavedSection)}
         <Footer />
       </Container>
     </ThemeProvider>

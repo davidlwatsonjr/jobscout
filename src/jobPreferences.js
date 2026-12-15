@@ -50,6 +50,15 @@ export const defaultPreferences = {
   remoteScope: true,
 };
 
+export const savedJobSections = [
+  { id: "priority", label: "High Priority Jobs", matches: (job) => job.isHighPriority && job.interested !== false, defaultExpanded: true },
+  { id: "applied", label: "Applied Jobs", matches: (job) => job.applied && job.interested !== false },
+  { id: "uninterested", label: "Uninterested Jobs", matches: (job) => job.interested === false, afterMain: true },
+];
+
+export const hasSavedStatus = (job) =>
+  savedJobSections.some((section) => section.matches(job));
+
 const timestamp = (job) => Date.parse(job.publishedAt ?? job.createdDate) || 0;
 
 export function selectJobs(jobs, preferences) {
@@ -66,15 +75,17 @@ export function selectJobs(jobs, preferences) {
   return jobs.flatMap((job) => {
     const title = normalizeText(job.title);
     const searchable = normalizeText([job.title, job.description, job.employmentType, job.seniority, job.category].join(" "));
-    const allFields = normalizeText([searchable, job.company, job.location, job.source].join(" "));
-    const query = sourceTerms[job.source];
-    if (generalTerms.length && !generalTerms.every((term) => matches(allFields, term))) return [];
-    if (query?.length && !query.some((term) => matches(searchable, term))) return [];
-    const braintrust = job.source === "Braintrust" || job.fullLink?.includes("app.usebraintrust.com/");
-    if (preferences.braintrustEngineering && braintrust && !engineering.test(searchable)) return [];
-    if (preferences.remoteScope) {
-      if (job.source === "Adzuna" && !matches(allFields, "remote")) return [];
-      if (["Jobicy", "Himalayas"].includes(job.source) && job.location && !us.test(normalizeText(job.location))) return [];
+    if (!hasSavedStatus(job)) {
+      const allFields = normalizeText([searchable, job.company, job.location, job.source].join(" "));
+      const query = sourceTerms[job.source];
+      if (generalTerms.length && !generalTerms.every((term) => matches(allFields, term))) return [];
+      if (query?.length && !query.some((term) => matches(searchable, term))) return [];
+      const braintrust = job.source === "Braintrust" || job.fullLink?.includes("app.usebraintrust.com/");
+      if (preferences.braintrustEngineering && braintrust && !engineering.test(searchable)) return [];
+      if (preferences.remoteScope) {
+        if (job.source === "Adzuna" && !matches(allFields, "remote")) return [];
+        if (["Jobicy", "Himalayas"].includes(job.source) && job.location && !us.test(normalizeText(job.location))) return [];
+      }
     }
     const score = titleTerms.reduce((sum, term) =>
       sum + (matches(title, term) ? 8 : matches(searchable, term) ? 3 : 0), 0) +
