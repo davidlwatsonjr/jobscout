@@ -5,6 +5,8 @@ import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 
+import ReleaseInfo from "../../ReleaseInfo";
+
 function Footer() {
   const handleUserUUIDChange = (e) => {
     localStorage.setItem("userUUID", e.target.value);
@@ -34,6 +36,7 @@ function Footer() {
         davidlwatsonjr
       </Link>{" "}
       production.
+      <ReleaseInfo />
     </Box>
   );
 }
