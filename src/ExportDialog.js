@@ -78,7 +78,7 @@ export default function ExportDialog({ priorityJobs, mainJobs, preferences, tota
             onChange={event => { setFeedback(null); setCount(event.target.value); }} error={invalid}
             helperText={jobs.length ? `Choose 1–${jobs.length} in the current list order.` : "This list is empty."}
             fullWidth />
-          <Stack direction="row" spacing={2}>
+          <Stack direction="row" spacing={2} sx={{ "@media (max-width: 359px)": { flexDirection: "column", gap: 2, "& > :not(style) + :not(style)": { ml: 0 } } }}>
             <TextField select fullWidth size="small" label="Format" value={format}
               onChange={event => { setFormat(event.target.value); setFeedback(null); }}>
               {Object.entries(exportFormats).map(([id, value]) => <MenuItem key={id} value={id}>{value.label}</MenuItem>)}
@@ -99,7 +99,7 @@ export default function ExportDialog({ priorityJobs, mainJobs, preferences, tota
           {feedback && <Alert severity={feedback.severity}>{feedback.message}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions disableSpacing sx={{ px: { xs: 2, sm: 3 }, py: 1.5, gap: 1, flexWrap: "wrap" }}>
+      <DialogActions disableSpacing sx={{ px: { xs: 2, sm: 3 }, py: 1.5, gap: 1, flexWrap: "wrap", "@media (max-width: 359px)": { gap: 0.5, "& .MuiButton-root": { px: 0.75 }, "& .MuiButton-startIcon": { display: "none" } } }}>
         <Button onClick={onClose} color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
         <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={handleCopy}
           disabled={!rows.length || copying} sx={{ whiteSpace: "nowrap", minHeight: 44 }}>Copy</Button>
