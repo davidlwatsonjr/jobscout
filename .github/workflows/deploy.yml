@@ -42,10 +42,8 @@ jobs:
           fi
           node scripts/release.mjs prepare v frontend
       - run: npm ci --no-audit --no-fund
-      - name: Test listing preferences
-        run: npm test -- --watchAll=false --runInBand --runTestsByPath src/jobPreferences.test.js
-      - name: Test release information
-        run: npm test -- --watchAll=false --runInBand --runTestsByPath src/ReleaseInfo.test.js
+      - name: Test JobScout
+        run: npm test -- --watchAll=false --runInBand
       - name: Build with immutable release identity
         run: |
           if [[ -f .release-plan.json ]]; then

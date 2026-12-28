@@ -10,7 +10,7 @@ import TextField from "@mui/material/TextField";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { defaultPreferences } from "./jobPreferences";
 
-export default function JobControls({ preferences, onChange, shown, total }) {
+export default function JobControls({ preferences, onChange }) {
   const field = (key, label, options = {}) => (
     <TextField
       label={label}
@@ -28,19 +28,19 @@ export default function JobControls({ preferences, onChange, shown, total }) {
     } />
   );
   return (
-    <Stack spacing={2} sx={{ mb: 2, textAlign: "left" }}>
-      <Stack spacing={2} direction={{ xs: "column", sm: "row" }}>
+    <Stack spacing={2} sx={{ textAlign: "left" }}>
+      <Stack spacing={2} direction="column">
         {field("search", "Search listings", { helperText: "Separate multiple terms with commas" })}
         {field("sort", "Sort by", { select: true, children: [
           <MenuItem key="relevance" value="relevance">Relevance</MenuItem>,
           <MenuItem key="newest" value="newest">Newest</MenuItem>,
         ] })}
       </Stack>
-      <Accordion>
+      <Accordion disableGutters>
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           Source filters and ranking
         </AccordionSummary>
-        <AccordionDetails>
+        <AccordionDetails sx={{ px: 1.5 }}>
           <Stack spacing={2}>
             {field("jobicy", "Jobicy query")}
             {field("himalayas", "Himalayas queries")}
@@ -53,7 +53,6 @@ export default function JobControls({ preferences, onChange, shown, total }) {
           </Stack>
         </AccordionDetails>
       </Accordion>
-      <span>{shown} of {total} fetched listings shown</span>
     </Stack>
   );
 }
