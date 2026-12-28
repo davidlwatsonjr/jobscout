@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
+import IconButton from "@mui/material/IconButton";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import Paper from "@mui/material/Paper";
@@ -84,7 +85,12 @@ export default function ReleaseInfo({ release = runningRelease() }) {
         </Stack>
       </Paper>}
       <Dialog open={selected !== null} onClose={() => setSelected(null)} fullWidth maxWidth="sm" aria-labelledby="release-info-title">
-        <DialogTitle id="release-info-title">{pending ? "What’s new in v" + selected?.version : "What's New"}</DialogTitle>
+        <DialogTitle id="release-info-title" sx={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:1}}>
+          {pending ? "What’s new in v" + selected?.version : "What's New"}
+          <IconButton aria-label="Close release history" onClick={() => setSelected(null)} sx={{width:44,height:44,flexShrink:0}}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </IconButton>
+        </DialogTitle>
         <DialogContent dividers>
           {entries.length === 0 && <Typography>No release notes are available for this build.</Typography>}
           {entries.map((entry) => (
@@ -109,7 +115,7 @@ export default function ReleaseInfo({ release = runningRelease() }) {
             {roadmap.length > 0 && <Typography variant="caption">Plans may change.</Typography>}
           </Box>}
         </DialogContent>
-        <DialogActions><Button onClick={() => setSelected(null)}>Close</Button></DialogActions>
+        <DialogActions sx={{px:3,py:1.5}}><Button variant="contained" sx={{minHeight:44}} onClick={() => setSelected(null)}>Close</Button></DialogActions>
       </Dialog>
     </>
   );

@@ -14,6 +14,15 @@ test("shows the running release and curated roadmap without navigation", async (
   expect(screen.getByText("Maintenance release.")).toBeVisible();
   expect(screen.getByRole("heading",{name:"Coming Soon"})).toBeVisible();
   expect(screen.getByText("A planned improvement.")).toBeVisible();
-  fireEvent.click(screen.getByRole("button",{name:"Close"}));
+  fireEvent.click(screen.getByRole("button",{name:"Close",exact:true}));
+  await waitFor(()=>expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
+test("offers an accessible close icon in addition to the footer action", async () => {
+  render(<ReleaseInfo release={{version:"0.2.0",build:"a".repeat(40)}} />);
+  const opener=screen.getByRole("button",{name:"What's New"});
+  fireEvent.click(opener);
+  expect(screen.getByRole("button",{name:"Close",exact:true})).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"Close release history",exact:true}));
   await waitFor(()=>expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
