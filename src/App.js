@@ -1,23 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import Accordion from "@mui/material/Accordion";
-import AccordionDetails from "@mui/material/AccordionDetails";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import Box from "@mui/material/Box";
-import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
-import LinearProgress from "@mui/material/LinearProgress";
-import Typography from "@mui/material/Typography";
-import ThemeProvider from "@mui/material/styles/ThemeProvider";
-import createTheme from "@mui/material/styles/createTheme";
-import JobControls from "./JobControls";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
+import JobWorkspace from "./JobWorkspace";
 import {
   defaultPreferences,
   savedJobSections,
   selectJobs,
 } from "./jobPreferences";
-import Footer from "./components/Footer/Footer";
-import JobList from "./components/JobList/JobList";
 import "@fontsource/roboto/300.css";
 import "@fontsource/roboto/400.css";
 import "@fontsource/roboto/500.css";
@@ -141,46 +130,22 @@ function App() {
     }
   };
 
-  const renderSavedSection = (section) => {
-    if (!section.jobs.length) return null;
-    return (
-      <Accordion key={section.id} defaultExpanded={section.defaultExpanded}>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-          {section.label} ({section.jobs.length})
-        </AccordionSummary>
-        <AccordionDetails>
-          <JobList jobList={section.jobs} updateJob={updateJob} />
-        </AccordionDetails>
-      </Accordion>
-    );
-  };
+  const jobsFor = (id) => sections.find(section => section.id === id).jobs;
 
   return (
     <ThemeProvider theme={darkTheme}>
       <CssBaseline enableColorScheme />
-      {isLoading && (
-        <Box position="fixed" top={0} left={0} right={0}>
-          <LinearProgress />
-        </Box>
-      )}
-      <Container maxWidth="md" sx={{ textAlign: "center" }}>
-        <Typography component="h1" variant="h4" padding={2}>
-          Job List
-        </Typography>
-        <JobControls
-          preferences={preferences}
-          onChange={setPreferences}
-          shown={mainJobs.length}
-          total={jobList.length}
-        />
-        {sections.filter((section) => !section.afterMain).map(renderSavedSection)}
-        <JobList
-          jobList={mainJobs}
-          updateJob={updateJob}
-        />
-        {sections.filter((section) => section.afterMain).map(renderSavedSection)}
-        <Footer />
-      </Container>
+      <JobWorkspace
+        priorityJobs={jobsFor("priority")}
+        uninterestedJobs={jobsFor("uninterested")}
+        appliedJobs={jobsFor("applied")}
+        mainJobs={mainJobs}
+        updateJob={updateJob}
+        preferences={preferences}
+        onPreferencesChange={setPreferences}
+        total={jobList.length}
+        isLoading={isLoading}
+      />
     </ThemeProvider>
   );
 }

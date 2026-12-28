@@ -17,6 +17,7 @@ function Footer() {
       <Stack direction="row" justifyContent="center" margin={2} spacing={2}>
         <TextField
           size="small"
+          inputProps={{ "aria-label": "User identifier" }}
           fullWidth
           defaultValue={localStorage.getItem("userUUID")}
           onChange={handleUserUUIDChange}

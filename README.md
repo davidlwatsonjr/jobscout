@@ -4,9 +4,15 @@ This project was bootstrapped with [Create React App](https://github.com/faceboo
 
 ## Deployment
 
-Pushes to `main`, including merged pull requests, run the **Deploy JobScout** workflow. It installs from the lockfile, runs the listing-preference tests, builds the site, and deploys it to GitHub Pages. You can also run the workflow manually on `main`.
+Pushes to `main`, including merged pull requests, run the **Deploy JobScout** workflow. It installs from the lockfile, runs the JobScout regression tests, builds the site, and deploys it to GitHub Pages. You can also run the workflow manually on `main`.
 
 In **Settings → Pages → Build and deployment**, use **GitHub Actions** as the source. The site uses `jobscout.davidlwatsonjr.com` as its custom domain.
+
+## Workspace
+
+- On wide screens, the saved-job sidebar can be collapsed or resized by dragging its divider (or using the left/right arrow keys on the focused divider). High Priority and Uninterested have separate tabs. Search, sort and source/ranking preferences live in an independent right sidebar. On narrower screens, both panels open as drawers.
+- The last desktop sidebar state, width and selected saved tab stay in this browser. Existing listing preferences, saved-job status and Applied Jobs remain available.
+- **Export jobs** downloads a UTF-8 CSV of the High Priority list or the current main results. Choose all jobs or the first N in the current displayed order (Relevance or Newest). Saved priority jobs do not disappear when the main search changes. Available job metadata and salary units are included; missing provider fields remain blank. Export is local to the browser.
 
 ## Available Scripts
 
