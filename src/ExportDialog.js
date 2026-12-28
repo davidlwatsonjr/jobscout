@@ -1,5 +1,7 @@
 import { useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import MenuItem from "@mui/material/MenuItem";
 import DownloadIcon from "@mui/icons-material/Download";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -7,34 +9,45 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
-import FormControl from "@mui/material/FormControl";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import FormLabel from "@mui/material/FormLabel";
 import IconButton from "@mui/material/IconButton";
-import Radio from "@mui/material/Radio";
-import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { downloadJobCsv, exportRows } from "./jobExport";
+import { createJobExport, downloadJobExport, exportFormats, exportRows, serializeJobExport } from "./jobExport";
 
-export default function ExportDialog({ priorityJobs, mainJobs, onClose }) {
+export default function ExportDialog({ priorityJobs, mainJobs, preferences, total, onClose }) {
   const [list, setList] = useState(priorityJobs.length ? "priority" : "results");
-  const [mode, setMode] = useState("all");
-  const [count, setCount] = useState("10");
-  const [error, setError] = useState(false);
+  const [count, setCount] = useState(() => String(priorityJobs.length || mainJobs.length));
+  const [format, setFormat] = useState("markdown");
+  const [detail, setDetail] = useState("full");
+  const [feedback, setFeedback] = useState(null);
+  const [copying, setCopying] = useState(false);
   const jobs = list === "priority" ? priorityJobs : mainJobs;
-  const rows = exportRows(jobs, mode, count);
-  const invalid = mode === "first" && rows.length === 0;
+  const rows = exportRows(jobs, "first", count);
+  const invalid = jobs.length > 0 && rows.length === 0;
+
+  const data = () => createJobExport(rows, { list: list === "priority" ? "high-priority" : "results",
+    detail, preferences, listCount: jobs.length, fetchedCount: total });
+  async function handleCopy() {
+    if (!rows.length || copying) return;
+    setFeedback(null);
+    setCopying(true);
+    try {
+      await navigator.clipboard.writeText(serializeJobExport(data(), format).replace(/^\uFEFF/, ""));
+      setFeedback({ severity: "success", message: "Copied to clipboard." });
+    } catch {
+      setFeedback({ severity: "error", message: "Could not copy. Check clipboard permissions or download instead." });
+    } finally { setCopying(false); }
+  }
 
   function handleExport(event) {
     event.preventDefault();
     if (!rows.length) return;
     try {
-      downloadJobCsv(rows, list === "priority" ? "high-priority" : "results");
+      downloadJobExport(data(), format);
       onClose();
     } catch {
-      setError(true);
+      setFeedback({ severity: "error", message: "The download could not start. Please try again." });
     }
   }
 
@@ -46,54 +59,52 @@ export default function ExportDialog({ priorityJobs, mainJobs, onClose }) {
       }}>
       <DialogTitle id="export-title" sx={{ pr: 7 }}>Export jobs</DialogTitle>
       <IconButton aria-label="Close export dialog" onClick={onClose}
-        sx={{ position: "absolute", right: 8, top: 8 }}>
+        sx={{ position: "absolute", right: 8, top: 8, width: 44, height: 44 }}>
         <CloseIcon />
       </IconButton>
       <DialogContent dividers>
         <Stack spacing={2.5}>
-          <FormControl>
-            <FormLabel id="export-list-label">List</FormLabel>
-            <RadioGroup aria-labelledby="export-list-label" value={list}
-              onChange={(event) => {
-                setList(event.target.value);
-                const length = event.target.value === "priority" ? priorityJobs.length : mainJobs.length;
-                setCount(String(Math.min(10, Math.max(1, length))));
-              }}>
-              <FormControlLabel value="priority" control={<Radio />}
-                label={`High Priority Jobs (${priorityJobs.length})`} />
-              <FormControlLabel value="results" control={<Radio />}
-                label={`Main results (${mainJobs.length})`} />
-            </RadioGroup>
-          </FormControl>
-          <FormControl>
-            <FormLabel id="export-amount-label">Amount</FormLabel>
-            <RadioGroup aria-labelledby="export-amount-label" value={mode}
-              onChange={(event) => {
-                setMode(event.target.value);
-                if (event.target.value === "first") setCount(String(Math.min(10, Math.max(1, jobs.length))));
-              }}>
-              <FormControlLabel value="all" control={<Radio />} label="All jobs" />
-              <FormControlLabel value="first" control={<Radio />} label="First N jobs" disabled={!jobs.length} />
-            </RadioGroup>
-          </FormControl>
-          {mode === "first" && (
-            <TextField label="Number of jobs" size="small" value={count}
-              inputProps={{ inputMode: "numeric", pattern: "[0-9]*" }}
-              onChange={(event) => setCount(event.target.value)} error={invalid}
-              helperText={jobs.length ? `Enter 1–${jobs.length}.` : "This list is empty."}
-              fullWidth />
-          )}
+          <TextField select fullWidth size="small" label="List" value={list}
+            onChange={event => {
+              setFeedback(null);
+              setList(event.target.value);
+              setCount(String(event.target.value === "priority" ? priorityJobs.length : mainJobs.length));
+            }}>
+            <MenuItem value="priority">High Priority Jobs ({priorityJobs.length})</MenuItem>
+            <MenuItem value="results">Main results ({mainJobs.length})</MenuItem>
+          </TextField>
+          <TextField label="Number of jobs" type="number" size="small" value={count}
+            inputProps={{ inputMode: "numeric", min: 1, max: jobs.length, step: 1 }} disabled={!jobs.length}
+            onChange={event => { setFeedback(null); setCount(event.target.value); }} error={invalid}
+            helperText={jobs.length ? `Choose 1–${jobs.length} in the current list order.` : "This list is empty."}
+            fullWidth />
+          <Stack direction="row" spacing={2} sx={{ "@media (max-width: 359px)": { flexDirection: "column", gap: 2, "& > :not(style) + :not(style)": { ml: 0 } } }}>
+            <TextField select fullWidth size="small" label="Format" value={format}
+              onChange={event => { setFormat(event.target.value); setFeedback(null); }}>
+              {Object.entries(exportFormats).map(([id, value]) => <MenuItem key={id} value={id}>{value.label}</MenuItem>)}
+            </TextField>
+            <TextField select fullWidth size="small" label="Detail" value={detail}
+              onChange={event => { setDetail(event.target.value); setFeedback(null); }}>
+              <MenuItem value="full">Full</MenuItem>
+              <MenuItem value="compact">Compact</MenuItem>
+            </TextField>
+          </Stack>
+          <Typography variant="body2" color="text.secondary">
+            {detail === "full" ? "Includes all available listing details and provider descriptions." : "Core listing details and up to 500 characters of each description."}
+          </Typography>
           <Typography variant="body2" color="text.secondary" role="status">
-            {rows.length ? `${rows.length} of ${jobs.length} jobs · CSV · Current list order`
+            {rows.length ? `${rows.length} of ${jobs.length} jobs · ${exportFormats[format].label} · Current list order`
               : jobs.length ? "Choose a valid number of jobs." : "No jobs to export from this list."}
           </Typography>
-          {error && <Alert severity="error">The download could not start. Please try again.</Alert>}
+          {feedback && <Alert severity={feedback.severity}>{feedback.message}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5 }}>
-        <Button onClick={onClose} color="inherit">Cancel</Button>
-        <Button variant="contained" type="submit" startIcon={<DownloadIcon />} disabled={!rows.length} sx={{ whiteSpace: "nowrap" }}>
-          Export CSV
+      <DialogActions disableSpacing sx={{ px: { xs: 2, sm: 3 }, py: 1.5, gap: 1, flexWrap: "wrap", "@media (max-width: 359px)": { gap: 0.5, "& .MuiButton-root": { px: 0.75 }, "& .MuiButton-startIcon": { display: "none" } } }}>
+        <Button onClick={onClose} color="inherit" sx={{ minHeight: 44 }}>Cancel</Button>
+        <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={handleCopy}
+          disabled={!rows.length || copying} sx={{ whiteSpace: "nowrap", minHeight: 44 }}>Copy</Button>
+        <Button variant="contained" type="submit" startIcon={<DownloadIcon />} disabled={!rows.length} sx={{ whiteSpace: "nowrap", minHeight: 44 }}>
+          Download
         </Button>
       </DialogActions>
     </Dialog>

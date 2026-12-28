@@ -26,3 +26,15 @@ test("offers an accessible close icon in addition to the footer action", async (
   fireEvent.click(screen.getByRole("button",{name:"Close release history",exact:true}));
   await waitFor(()=>expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
+
+test("update notice follows Arcade order and calls each action independently", () => {
+  const { UpdateNotice } = require("./ReleaseInfo");
+  const callbacks = [jest.fn(), jest.fn(), jest.fn()];
+  render(<UpdateNotice version="0.3.0" onUpdate={callbacks[0]} onHistory={callbacks[1]} onLater={callbacks[2]} />);
+  const buttons = screen.getAllByRole("button");
+  expect(buttons.map(button => button.textContent)).toEqual(["Update now", "What's New", "Later"]);
+  expect(buttons[0]).toHaveClass("MuiButton-contained");
+  expect(buttons[1]).toHaveClass("MuiButton-outlined");
+  buttons.forEach(button => fireEvent.click(button));
+  callbacks.forEach(callback => expect(callback).toHaveBeenCalledTimes(1));
+});

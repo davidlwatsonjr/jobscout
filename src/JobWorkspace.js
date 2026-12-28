@@ -276,7 +276,7 @@ export default function JobWorkspace({
           sx: { width: "min(calc(100% - 24px), 360px)", ...panel } }}>
         <FiltersPanel {...filterProps} open mobile onToggle={closeMobile} />
       </Drawer>}
-      {exportOpen && <ExportDialog priorityJobs={priorityJobs} mainJobs={mainJobs} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <ExportDialog priorityJobs={priorityJobs} mainJobs={mainJobs} preferences={preferences} total={total} onClose={() => setExportOpen(false)} />}
     </Box>
   );
 }

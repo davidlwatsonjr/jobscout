@@ -44,6 +44,10 @@ async function ready() {
 test("desktop saved lists are independently collapsible, resizable and persistent", async () => {
   await ready();
   const saved = screen.getByRole("complementary", { name: "Saved jobs sidebar" });
+  expect(within(saved).queryByRole("tabpanel")).not.toBeInTheDocument();
+  expect(screen.queryByRole("textbox", { name: "Search listings" })).not.toBeInTheDocument();
+  fireEvent.click(within(saved).getByRole("button", { name: "Open High Priority Jobs" }));
+  fireEvent.click(screen.getByRole("button", { name: "Expand search and filters" }));
   expect(within(saved).getByText("Engineering Manager")).toBeVisible();
   fireEvent.click(within(saved).getByRole("tab", { name: "Uninterested" }));
   expect(within(saved).getByText("Designer")).toBeVisible();
@@ -67,32 +71,34 @@ test("desktop saved lists are independently collapsible, resizable and persisten
 
 test("export uses filtered main results or saved ranked jobs, validates count and supports Escape", async () => {
   await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Expand search and filters" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Search listings" }), { target: { value: "Principal" } });
   expect(screen.getByRole("status").textContent).toBe("1 of 4 fetched listings shown");
   const main = screen.getByRole("main");
   expect(within(main).queryByText("Engineering Manager")).not.toBeInTheDocument();
   const open = screen.getByRole("button", { name: /Export/i });
-  const download = jest.spyOn(jobExport, "downloadJobCsv").mockImplementation(() => {});
+  const download = jest.spyOn(jobExport, "downloadJobExport").mockImplementation(() => {});
   fireEvent.click(open);
   const dialog = screen.getByRole("dialog", { name: "Export jobs" });
-  expect(within(dialog).getByRole("radio", { name: "High Priority Jobs (2)" })).toBeChecked();
-  expect(within(dialog).getByRole("radio", { name: "Main results (1)" })).toBeInTheDocument();
-  fireEvent.click(within(dialog).getByRole("radio", { name: "First N jobs" }));
-  const count = within(dialog).getByRole("textbox", { name: "Number of jobs" });
+  expect(within(dialog).getByRole("combobox", { name: "List" })).toHaveTextContent("High Priority Jobs (2)");
+  const count = within(dialog).getByRole("spinbutton", { name: "Number of jobs" });
+  expect(count).toHaveValue(2);
   fireEvent.change(count, { target: { value: "3" } });
-  expect(within(dialog).getByRole("button", { name: "Export CSV" })).toBeDisabled();
+  expect(within(dialog).getByRole("button", { name: "Download" })).toBeDisabled();
   fireEvent.change(count, { target: { value: "1" } });
-  expect(within(dialog).getByRole("button", { name: "Export CSV" })).toBeEnabled();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Export CSV" }));
-  expect(download).toHaveBeenLastCalledWith([jobs[0]], "high-priority");
+  expect(within(dialog).getByRole("button", { name: "Download" })).toBeEnabled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Download" }));
+  expect(download).toHaveBeenLastCalledWith(expect.objectContaining({ jobs: [expect.objectContaining({ title: jobs[0].title, rank: 1 })], context: expect.objectContaining({ list: "high-priority", listCount: 2, exportedCount: 1 }) }), "markdown");
   fireEvent.click(open);
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   fireEvent.click(open);
-  fireEvent.click(screen.getByRole("radio", { name: "Main results (1)" }));
-  expect(screen.getByText("1 of 1 jobs · CSV · Current list order")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
-  expect(download).toHaveBeenLastCalledWith([jobs[2]], "results");
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "List" }));
+  fireEvent.click(screen.getByRole("option", { name: "Main results (1)" }));
+  expect(screen.getByRole("spinbutton", { name: "Number of jobs" })).toHaveValue(1);
+  expect(screen.getByText("1 of 1 jobs · Markdown · Current list order")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Download" }));
+  expect(download).toHaveBeenLastCalledWith(expect.objectContaining({ jobs: [expect.objectContaining({ title: jobs[2].title })], context: expect.objectContaining({ list: "results", filters: expect.objectContaining({ search: "Principal" }) }) }), "markdown");
   fireEvent.click(open);
   fireEvent.click(screen.getByRole("button", { name: "Close export dialog" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -114,4 +120,36 @@ test("narrow workspace opens both drawers without crowding the results", async (
   expect(within(filters).getByRole("textbox", { name: "Search listings" })).toBeVisible();
   fireEvent.keyDown(filters, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Search and filters" })).not.toBeInTheDocument());
+});
+
+test("export defaults to full Markdown and can copy compact JSON or download CSV", async () => {
+  await ready();
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const download = jest.spyOn(jobExport, "downloadJobExport").mockImplementation(() => {});
+  try {
+    fireEvent.click(screen.getByRole("button", { name: /Export/i }));
+    const dialog = screen.getByRole("dialog", { name: "Export jobs" });
+    expect(within(dialog).getByRole("combobox", { name: "Format" })).toHaveTextContent("Markdown");
+    expect(within(dialog).getByRole("combobox", { name: "Detail" })).toHaveTextContent("Full");
+    fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Format" }));
+    fireEvent.click(screen.getByRole("option", { name: "JSON" }));
+    fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Detail" }));
+    fireEvent.click(screen.getByRole("option", { name: "Compact" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(screen.getByText("Copied to clipboard.")).toBeVisible());
+    expect(JSON.parse(writeText.mock.calls[0][0]).context).toMatchObject({ detail: "compact", exportedCount: 2 });
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(screen.getByText(/Could not copy/)).toBeVisible());
+    fireEvent.mouseDown(within(dialog).getByRole("combobox", { name: "Format" }));
+    fireEvent.click(screen.getByRole("option", { name: "CSV" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Download" }));
+    expect(download).toHaveBeenCalledWith(expect.objectContaining({ context: expect.objectContaining({ detail: "compact" }) }), "csv");
+  } finally {
+    download.mockRestore();
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+    else delete navigator.clipboard;
+  }
 });

@@ -10,7 +10,7 @@ export const clampWidth = (width, max = MAX_SAVED_WIDTH) =>
   Math.min(max, Math.max(MIN_SAVED_WIDTH, Math.round(width)));
 
 export function readWorkspace() {
-  const defaults = { savedOpen: true, filtersOpen: true, savedWidth: DEFAULT_SAVED_WIDTH, savedTab: "priority" };
+  const defaults = { savedOpen: false, filtersOpen: false, savedWidth: DEFAULT_SAVED_WIDTH, savedTab: "priority" };
   try {
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_KEY)) || {};
     return {

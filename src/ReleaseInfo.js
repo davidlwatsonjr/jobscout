@@ -24,6 +24,23 @@ function runningRelease() {
     return null;
   }
 }
+export function UpdateNotice({ version, onUpdate, onHistory, onLater }) {
+  const action = { minHeight: 44, whiteSpace: "nowrap", flex: "1 0 auto", px: { xs: 0.75, sm: 1.25 } };
+  return <Paper component="aside" aria-label="App update" elevation={8}
+    sx={{ position: "fixed", bottom: 12, right: 12, zIndex: theme => theme.zIndex.modal + 1,
+      width: "min(400px, calc(100vw - 24px))", p: { xs: 1.5, sm: 2 }, textAlign: "left",
+      boxSizing: "border-box", border: 1, borderColor: "divider", borderRadius: 3 }}>
+    <Box role="status">
+      <Typography variant="subtitle1" fontWeight={700}>Update available</Typography>
+      <Typography variant="body2">v{version} · Refresh when you’re ready.</Typography>
+    </Box>
+    <Stack direction="row" gap={{ xs: 0.75, sm: 1 }} flexWrap="wrap" mt={1.25}>
+      <Button size="small" variant="contained" sx={action} onClick={onUpdate}>Update now</Button>
+      <Button size="small" variant="outlined" sx={action} onClick={onHistory}>What's New</Button>
+      <Button size="small" variant="outlined" sx={action} onClick={onLater}>Later</Button>
+    </Stack>
+  </Paper>;
+}
 export default function ReleaseInfo({ release = runningRelease() }) {
   const [latest, setLatest] = useState(null);
   const [dismissed, setDismissed] = useState("");
@@ -72,18 +89,9 @@ export default function ReleaseInfo({ release = runningRelease() }) {
         {release && <Typography component="span" variant="caption" data-build={build} data-release={version}>v{version} · {build.slice(0, 7)}</Typography>}
         <Button size="small" color="inherit" aria-haspopup="dialog" onClick={() => open(release)}>What's New</Button>
       </Stack>
-      {latest && latest.build !== dismissed && <Paper component="aside" aria-label="App update" elevation={8}
-        sx={{position:"fixed",bottom:12,right:12,zIndex:1300,width:"min(360px, calc(100vw - 24px))",p:2,textAlign:"left",boxSizing:"border-box"}}>
-        <Box role="status">
-          <Typography variant="subtitle1" fontWeight={700}>Update available</Typography>
-          <Typography variant="body2">v{latest.version} · Refresh when you’re ready.</Typography>
-        </Box>
-        <Stack direction="row" gap={1} flexWrap="wrap" mt={1}>
-          <Button size="small" variant="outlined" onClick={() => open(latest, true)}>What's New</Button>
-          <Button size="small" variant="contained" onClick={() => window.location.reload()}>Update now</Button>
-          <Button size="small" onClick={() => setDismissed(latest.build)}>Later</Button>
-        </Stack>
-      </Paper>}
+      {latest && latest.build !== dismissed && <UpdateNotice version={latest.version}
+        onUpdate={() => window.location.reload()} onHistory={() => open(latest, true)}
+        onLater={() => setDismissed(latest.build)} />}
       <Dialog open={selected !== null} onClose={() => setSelected(null)} fullWidth maxWidth="sm" aria-labelledby="release-info-title">
         <DialogTitle id="release-info-title" sx={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:1}}>
           {pending ? "What’s new in v" + selected?.version : "What's New"}
