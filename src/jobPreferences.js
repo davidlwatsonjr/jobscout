@@ -61,6 +61,19 @@ export const hasSavedStatus = (job) =>
 
 const timestamp = (job) => Date.parse(job.publishedAt ?? job.createdDate) || 0;
 
+function ranking(title, searchable, titleTerms, gigTerms) {
+  const titleMatches = titleTerms.filter(term => matches(title, term));
+  const otherMatches = titleTerms.filter(term => !matches(title, term) && matches(searchable, term));
+  const sideGigMatches = gigTerms.filter(term => matches(searchable, term));
+  return { score: titleMatches.length * 8 + otherMatches.length * 3 + sideGigMatches.length * 4,
+    titleMatches, otherMatches, sideGigMatches };
+}
+const searchableText = job => normalizeText([job.title, job.description, job.employmentType, job.seniority, job.category].join(" "));
+
+export function jobRanking(job, preferences = defaultPreferences) {
+  return ranking(normalizeText(job.title), searchableText(job), phrases(preferences.relevance), phrases(preferences.sideGigs));
+}
+
 export function selectJobs(jobs, preferences, { includeSaved = false } = {}) {
   const titleTerms = phrases(preferences.relevance);
   const gigTerms = phrases(preferences.sideGigs);
@@ -74,7 +87,7 @@ export function selectJobs(jobs, preferences, { includeSaved = false } = {}) {
   const us = /\b(us|usa|united states|worldwide|global|north america|americas)\b/;
   return jobs.flatMap((job) => {
     const title = normalizeText(job.title);
-    const searchable = normalizeText([job.title, job.description, job.employmentType, job.seniority, job.category].join(" "));
+    const searchable = searchableText(job);
     if (!(includeSaved && hasSavedStatus(job))) {
       const allFields = normalizeText([searchable, job.company, job.location, job.source].join(" "));
       const query = sourceTerms[job.source];
@@ -87,9 +100,7 @@ export function selectJobs(jobs, preferences, { includeSaved = false } = {}) {
         if (["Jobicy", "Himalayas"].includes(job.source) && job.location && !us.test(normalizeText(job.location))) return [];
       }
     }
-    const score = titleTerms.reduce((sum, term) =>
-      sum + (matches(title, term) ? 8 : matches(searchable, term) ? 3 : 0), 0) +
-      gigTerms.reduce((sum, term) => sum + (matches(searchable, term) ? 4 : 0), 0);
+    const { score } = ranking(title, searchable, titleTerms, gigTerms);
     return [{ job, score }];
   }).sort((a, b) =>
     (preferences.sort === "relevance" ? b.score - a.score : 0) ||
