@@ -1,3 +1,4 @@
+import { useModalBack } from "./useModalBack.js";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -45,6 +46,7 @@ export default function ReleaseInfo({ release = runningRelease() }) {
   const [latest, setLatest] = useState(null);
   const [dismissed, setDismissed] = useState("");
   const [selected, setSelected] = useState(null);
+  useModalBack(selected !== null, () => setSelected(null));
   const [pending, setPending] = useState(false);
   const version = release?.version, build = release?.build;
   useEffect(() => {

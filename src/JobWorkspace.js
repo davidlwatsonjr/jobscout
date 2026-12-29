@@ -1,3 +1,4 @@
+import { useModalBack } from "./useModalBack.js";
 import { useEffect, useRef, useState } from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -202,6 +203,7 @@ export default function JobWorkspace({
   const selectSavedTab = (savedTab) => setLayout(current => ({ ...current, savedTab, ...(desktop ? { savedOpen: true } : {}) }));
   const toggle = (key) => setLayout(current => ({ ...current, [key]: !current[key] }));
   const closeMobile = () => setMobilePanel(null);
+  useModalBack(!desktop && mobilePanel !== null, closeMobile);
   const savedProps = { selected: layout.savedTab, onSelect: selectSavedTab, priorityJobs, uninterestedJobs, updateJob };
   const filterProps = { preferences, onChange: onPreferencesChange };
 

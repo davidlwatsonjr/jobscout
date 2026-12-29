@@ -38,3 +38,15 @@ test("update notice follows Arcade order and calls each action independently", (
   buttons.forEach(button => fireEvent.click(button));
   callbacks.forEach(callback => expect(callback).toHaveBeenCalledTimes(1));
 });
+
+
+test("Back closes release history without changing the current URL", async () => {
+  const before = window.location.href;
+  render(<ReleaseInfo release={{version: "0.2.0", build: "a".repeat(40)}} />);
+  fireEvent.click(screen.getByRole("button", {name: "What's New"}));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(window.location.href).toBe(before);
+  window.history.back();
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(window.location.href).toBe(before);
+});
