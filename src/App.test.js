@@ -147,6 +147,8 @@ test("export defaults to full Markdown and can copy compact JSON or download CSV
     fireEvent.click(screen.getByRole("option", { name: "CSV" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Download" }));
     expect(download).toHaveBeenCalledWith(expect.objectContaining({ context: expect.objectContaining({ detail: "compact" }) }), "csv");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(window.history.state?.__dwatsonModalHistory).toBeUndefined());
   } finally {
     download.mockRestore();
     if (original) Object.defineProperty(navigator, "clipboard", original);
@@ -157,10 +159,12 @@ test("export defaults to full Markdown and can copy compact JSON or download CSV
 
 test("Back dismisses the mobile saved-jobs drawer without leaving the current URL", async () => {
   desktop = false;
+  await waitFor(() => expect(window.history.state?.__dwatsonModalHistory).toBeUndefined());
   const url = window.location.href;
   await ready();
   fireEvent.click(screen.getByRole("button", {name: "Open saved jobs"}));
   expect(screen.getByRole("dialog", {name: "Saved jobs"})).toBeVisible();
+  expect(window.history.state?.__dwatsonModalHistory).toBeDefined();
   window.history.back();
   await waitFor(() => expect(screen.queryByRole("dialog", {name: "Saved jobs"})).not.toBeInTheDocument());
   expect(window.location.href).toBe(url);
