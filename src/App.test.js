@@ -153,3 +153,15 @@ test("export defaults to full Markdown and can copy compact JSON or download CSV
     else delete navigator.clipboard;
   }
 });
+
+
+test("Back dismisses the mobile saved-jobs drawer without leaving the current URL", async () => {
+  desktop = false;
+  const url = window.location.href;
+  await ready();
+  fireEvent.click(screen.getByRole("button", {name: "Open saved jobs"}));
+  expect(screen.getByRole("dialog", {name: "Saved jobs"})).toBeVisible();
+  window.history.back();
+  await waitFor(() => expect(screen.queryByRole("dialog", {name: "Saved jobs"})).not.toBeInTheDocument());
+  expect(window.location.href).toBe(url);
+});

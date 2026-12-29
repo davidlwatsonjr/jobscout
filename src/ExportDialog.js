@@ -1,3 +1,4 @@
+import { useModalBack } from "./useModalBack.js";
 import { useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
@@ -16,6 +17,7 @@ import Typography from "@mui/material/Typography";
 import { createJobExport, downloadJobExport, exportFormats, exportRows, serializeJobExport } from "./jobExport";
 
 export default function ExportDialog({ priorityJobs, mainJobs, preferences, total, onClose }) {
+  useModalBack(true, onClose);
   const [list, setList] = useState(priorityJobs.length ? "priority" : "results");
   const [count, setCount] = useState(() => String(priorityJobs.length || mainJobs.length));
   const [format, setFormat] = useState("markdown");
