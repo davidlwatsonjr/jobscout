@@ -1,44 +1,25 @@
-import RefreshIcon from "@mui/icons-material/Refresh";
 import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 
 import ReleaseInfo from "../../ReleaseInfo";
 
-function Footer() {
-  const handleUserUUIDChange = (e) => {
-    localStorage.setItem("userUUID", e.target.value);
-  };
+const linkStyle = { display: "inline-flex", alignItems: "center", minHeight: 44 };
 
+function Footer() {
   return (
-    <Box component="footer">
-      <Stack direction="row" justifyContent="center" margin={2} spacing={2}>
-        <TextField
-          size="small"
-          inputProps={{ "aria-label": "User identifier" }}
-          fullWidth
-          defaultValue={localStorage.getItem("userUUID")}
-          onChange={handleUserUUIDChange}
-          sx={{ maxWidth: "38ch" }}
-        />
-        <IconButton title="Refresh" onClick={() => window.location.reload()}>
-          <RefreshIcon />
-        </IconButton>
+    <Stack component="footer" direction={{ xs: "column", sm: "row" }}
+      alignItems="center" justifyContent="space-between" columnGap={2}>
+      <Stack direction="row" alignItems="center" justifyContent="center" flexWrap="wrap" columnGap={1}>
+        <Typography component="span" variant="body2" fontWeight={600}>JobScout</Typography>
+        <ReleaseInfo />
       </Stack>
-      A{" "}
-      <Link
-        underline="hover"
-        href="https://davidlwatsonjr.com"
-        target="_blank"
-        rel="noreferrer"
-      >
-        davidlwatsonjr
-      </Link>{" "}
-      production.
-      <ReleaseInfo />
-    </Box>
+      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 2.5 }}>
+        <Link variant="body2" href="/privacy/" sx={linkStyle}>Privacy Policy</Link>
+        <Link variant="body2" href="https://davidlwatsonjr.com" sx={linkStyle}>David Watson</Link>
+      </Box>
+    </Stack>
   );
 }
 
