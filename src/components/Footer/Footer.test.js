@@ -1,12 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import Footer from "./Footer";
 
-test("retains the refresh, user identifier and release controls", () => {
-  localStorage.setItem("userUUID", "original-uuid");
+test("identifies the app and keeps release, privacy and author links", () => {
   render(<Footer />);
-  expect(screen.getByRole("textbox")).toHaveValue("original-uuid");
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "updated-uuid" } });
-  expect(localStorage.getItem("userUUID")).toBe("updated-uuid");
-  expect(screen.getByTitle("Refresh")).toBeVisible();
+  expect(screen.getByText("JobScout")).toBeVisible();
   expect(screen.getByRole("button", { name: "What's New" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy/");
+  expect(screen.getByRole("link", { name: "David Watson" })).toHaveAttribute("href", "https://davidlwatsonjr.com");
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });

@@ -9,6 +9,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { defaultPreferences } from "./jobPreferences";
+import WorkspaceIdentity from "./WorkspaceIdentity";
 
 export default function JobControls({ preferences, onChange }) {
   const field = (key, label, options = {}) => (
@@ -53,6 +54,7 @@ export default function JobControls({ preferences, onChange }) {
           </Stack>
         </AccordionDetails>
       </Accordion>
+      <WorkspaceIdentity />
     </Stack>
   );
 }
