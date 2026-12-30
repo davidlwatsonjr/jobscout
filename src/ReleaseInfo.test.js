@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import ReleaseInfo from "./ReleaseInfo";
+import ReleaseInfo, { UpdateNotice } from "./ReleaseInfo";
 
 test("shows the running release and curated roadmap without navigation", async () => {
   const release = {version:"0.2.0", build:"a".repeat(40),history:[
@@ -27,16 +27,17 @@ test("offers an accessible close icon in addition to the footer action", async (
   await waitFor(()=>expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
 
-test("update notice follows Arcade order and calls each action independently", () => {
-  const { UpdateNotice } = require("./ReleaseInfo");
+test("update notice puts the primary action last and calls each action independently", () => {
   const callbacks = [jest.fn(), jest.fn(), jest.fn()];
-  render(<UpdateNotice version="0.3.0" onUpdate={callbacks[0]} onHistory={callbacks[1]} onLater={callbacks[2]} />);
+  render(<UpdateNotice version="0.3.0" onHistory={callbacks[0]} onLater={callbacks[1]} onUpdate={callbacks[2]} />);
   const buttons = screen.getAllByRole("button");
-  expect(buttons.map(button => button.textContent)).toEqual(["Update now", "What's New", "Later"]);
-  expect(buttons[0]).toHaveClass("MuiButton-contained");
+  expect(buttons.map(button => button.textContent)).toEqual(["What's New", "Later", "Update now"]);
   expect(buttons[1]).toHaveClass("MuiButton-outlined");
-  buttons.forEach(button => fireEvent.click(button));
-  callbacks.forEach(callback => expect(callback).toHaveBeenCalledTimes(1));
+  expect(buttons[2]).toHaveClass("MuiButton-contained");
+  buttons.forEach((button, index) => {
+    fireEvent.click(button);
+    callbacks.forEach((callback, i) => expect(callback).toHaveBeenCalledTimes(i <= index ? 1 : 0));
+  });
 });
 
 

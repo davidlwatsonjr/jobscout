@@ -26,19 +26,31 @@ function runningRelease() {
   }
 }
 export function UpdateNotice({ version, onUpdate, onHistory, onLater }) {
-  const action = { minHeight: 44, whiteSpace: "nowrap", flex: "1 0 auto", px: { xs: 0.75, sm: 1.25 } };
+  const action = { minHeight: 44, minWidth: 88, whiteSpace: "nowrap" };
   return <Paper component="aside" aria-label="App update" elevation={8}
-    sx={{ position: "fixed", bottom: 12, right: 12, zIndex: theme => theme.zIndex.modal + 1,
-      width: "min(400px, calc(100vw - 24px))", p: { xs: 1.5, sm: 2 }, textAlign: "left",
-      boxSizing: "border-box", border: 1, borderColor: "divider", borderRadius: 3 }}>
-    <Box role="status">
-      <Typography variant="subtitle1" fontWeight={700}>Update available</Typography>
-      <Typography variant="body2">v{version} · Refresh when you’re ready.</Typography>
+    sx={{ position: "fixed", bottom: "max(12px, env(safe-area-inset-bottom))", right: "max(12px, env(safe-area-inset-right))",
+      left: { xs: "max(12px, env(safe-area-inset-left))", sm: "auto" }, width: { xs: "auto", sm: 360 }, zIndex: theme => theme.zIndex.modal + 1,
+      p: 2, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 1.5, textAlign: "left",
+      boxSizing: "border-box", border: 1, borderColor: "divider", borderRadius: 4,
+      "@media (prefers-reduced-motion: no-preference)": { animation: "release-notice-in .25s ease-out" },
+      "@keyframes release-notice-in": { from: { opacity: 0, transform: "translateY(12px)" } } }}>
+    <Box aria-hidden="true" sx={{ display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 3,
+      bgcolor: "action.selected", color: "primary.main" }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14a2 2 0 0 0 2-2v-4M3 15v4a2 2 0 0 0 2 2"/></svg>
     </Box>
-    <Stack direction="row" gap={{ xs: 0.75, sm: 1 }} flexWrap="wrap" mt={1.25}>
-      <Button size="small" variant="contained" sx={action} onClick={onUpdate}>Update now</Button>
-      <Button size="small" variant="outlined" sx={action} onClick={onHistory}>What's New</Button>
-      <Button size="small" variant="outlined" sx={action} onClick={onLater}>Later</Button>
+    <Box>
+      <Box role="status">
+        <Typography variant="subtitle1" component="strong" display="block" fontWeight={700} lineHeight={1.4}>Update available</Typography>
+        <Typography variant="body2" color="text.secondary">Refresh when you’re ready.</Typography>
+      </Box>
+      <Typography variant="body2" component="div" color="text.secondary">v{version} ·
+        <Button size="small" aria-haspopup="dialog" onClick={onHistory}
+          sx={{ minHeight: 44, minWidth: 0, my: -1, px: 0.5, textTransform: "none", textDecoration: "underline", "&:hover": { textDecoration: "underline" } }}>What's New</Button>
+      </Typography>
+    </Box>
+    <Stack direction="row" gap={1} flexWrap="wrap" justifyContent="flex-end" gridColumn="1 / -1">
+      <Button variant="outlined" color="inherit" sx={action} onClick={onLater}>Later</Button>
+      <Button variant="contained" sx={action} onClick={onUpdate}>Update now</Button>
     </Stack>
   </Paper>;
 }
