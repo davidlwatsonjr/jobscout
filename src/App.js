@@ -20,7 +20,7 @@ const darkTheme = createTheme({
   palette: {
     mode: "dark",
     primary: {
-      main: "#3391ff",
+      main: "#6fe3bb",
     },
   },
 });

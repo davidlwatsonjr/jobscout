@@ -216,6 +216,8 @@ export default function JobWorkspace({
           {!desktop && <PanelButton label="Open saved jobs" onClick={() => setMobilePanel("saved")} aria-haspopup="dialog">
             <StarOutlineIcon />
           </PanelButton>}
+          <Box component="img" src={`${process.env.PUBLIC_URL}/icon.svg`} alt=""
+            sx={{ width: 32, height: 32, flexShrink: 0, "@media (max-width: 359.95px)": { display: "none" } }} />
           <Typography component="h1" variant="h5" fontWeight={700} sx={{ flex: 1, minWidth: 0, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
             JobScout
           </Typography>
