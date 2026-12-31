@@ -4,6 +4,11 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Skip production deployments when nothing that ships has changed.
+    paths-ignore:
+      - '**/*.md'
+      - '.github/workflows/issue-priority-guard.yml'
+      - '.github/workflows/release-policy.yml'
   workflow_dispatch:
 
 permissions:
