@@ -4,7 +4,7 @@ This project was bootstrapped with [Create React App](https://github.com/faceboo
 
 ## Deployment
 
-Pushes to `main`, including merged pull requests, run the **Deploy JobScout** workflow. It installs from the lockfile, runs the JobScout regression tests, builds the site, and deploys it to GitHub Pages. You can also run the workflow manually on `main`.
+Pushes to `main`, including merged pull requests, run the **Deploy JobScout** workflow. It installs from the lockfile, runs the JobScout regression tests, builds the site, and deploys it to GitHub Pages. Pushes that change only docs or non-deploy workflows do not deploy. You can also run the workflow manually on `main`.
 
 In **Settings → Pages → Build and deployment**, use **GitHub Actions** as the source. The site uses `jobscout.davidlwatsonjr.com` as its custom domain.
 
